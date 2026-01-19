@@ -1,0 +1,5 @@
+{
+  "name": "Order Management MVP",
+  "description": "A complete order management system with creating, listing, and filtering orders integrated with a Node.js backend.",
+  "requestFramePermissions": []
+}

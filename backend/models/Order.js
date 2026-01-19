@@ -12,13 +12,13 @@ const itemSchema = new mongoose.Schema({
     min: [1, 'Quantity must be at least 1'],
     validate: {
       validator: Number.isInteger,
-      message: 'Quantity must be an integer'
+      message: 'Quantidade deve ser um número inteiro'
     }
   },
   unitPrice: {
     type: Number,
     required: [true, 'Unit price is required'],
-    min: [0.01, 'Unit price must be greater than 0']
+    min: [0.01, 'Valor unitário deve ser pelo menos 0.01']
   }
 }, { _id: false });
 
@@ -31,7 +31,7 @@ const orderSchema = new mongoose.Schema({
       validator: function(v) {
         return v && v.trim().length > 0;
       },
-      message: 'Customer cannot be empty'
+      message: 'Cliente não pode ser vazio'
     }
   },
   items: {
@@ -41,19 +41,19 @@ const orderSchema = new mongoose.Schema({
       validator: function(v) {
         return Array.isArray(v) && v.length >= 1;
       },
-      message: 'Order must have at least 1 item'
+      message: 'Pedido deve ter pelo menos 1 item'
     }
   },
   total: {
     type: Number,
-    required: true,
+    required: false,
     min: 0
   },
   status: {
     type: String,
     enum: {
       values: ['Pendente', 'Processado'],
-      message: 'Status must be Pendente or Processado'
+      message: 'O Status deve ser Pendente ou Processado'
     },
     default: 'Pendente'
   },
@@ -63,17 +63,16 @@ const orderSchema = new mongoose.Schema({
   }
 });
 
-orderSchema.pre('save', function(next) {
+orderSchema.pre('save', async function(next) {
   if (this.items && this.items.length > 0) {
     this.total = this.items.reduce((acc, item) => {
       return acc + (item.quantity * item.unitPrice);
     }, 0);
     this.total = Math.round(this.total * 100) / 100;
   }
-  next();
 });
 
-orderSchema.pre('findOneAndUpdate', function(next) {
+orderSchema.pre('findOneAndUpdate', async function(next) {
   const update = this.getUpdate();
   if (update.items && Array.isArray(update.items)) {
     const total = update.items.reduce((acc, item) => {
@@ -81,7 +80,6 @@ orderSchema.pre('findOneAndUpdate', function(next) {
     }, 0);
     update.total = Math.round(total * 100) / 100;
   }
-  next();
 });
 
 const Order = mongoose.model('Order', orderSchema);

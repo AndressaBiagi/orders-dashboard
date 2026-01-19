@@ -10,9 +10,8 @@ app.use(express.json());
 
 connectDatabase();
 
-app.get('/', (req, res) => {
-  res.json({ message: 'Order Management API is running' });
-});
+const orderRoutes = require('./routes/orders');
+app.use('/api/orders', orderRoutes);
 
 const PORT = process.env.PORT || 3000;
 

@@ -4,23 +4,21 @@ const Order = require('../models/Order');
  * POST /api/orders
  * Create a new order
  */
-exports.createOrder = async (req, res) => {
+exports.createOrder = async (req, res, next) => {
   try {
     const { customer, items } = req.body;
 
     // Validation
     if (!customer?.trim()) {
-        return res.status(400).json({
-            success: false,
-            message: 'Customer is required and must be a non-empty string'
-        });
+      const err = new Error('Customer is required and must be a non-empty string');
+      err.status = 400;
+      return next(err);
     }
 
     if (!Array.isArray(items) || items.length === 0) {
-      return res.status(400).json({
-        success: false,
-        message: 'Items must be a non-empty array'
-      });
+      const err = new Error('Items must be a non-empty array');
+      err.status = 400;
+      return next(err);
     }
 
     // Create order with default status 'Pendente'
@@ -38,24 +36,7 @@ exports.createOrder = async (req, res) => {
       data: newOrder
     });
   } catch (error) {
-    // Handle Mongoose validation errors
-    if (error.name === 'ValidationError') {
-      const messages = Object.values(error.errors).map(err => err.message);
-      return res.status(400).json({
-        success: false,
-        message: 'Validation error',
-        errors: messages
-      });
-    }
-
-    return res.status(500).json({
-      success: false,
-      message: 'Internal server error',
-      error: error.message,
-      errorType: error.name,
-      orderId: req.params.id,
-      timestamp: new Date().toISOString(),
-    });
+    next(error);
   }
 };
 
@@ -63,7 +44,7 @@ exports.createOrder = async (req, res) => {
  * GET /api/orders
  * Get all orders sorted by creation date (descending)
  */
-exports.getAllOrders = async (req, res) => {
+exports.getAllOrders = async (req, res, next) => {
   try {
     const orders = await Order.find().sort({ createdAt: -1 });
 
@@ -74,14 +55,7 @@ exports.getAllOrders = async (req, res) => {
       count: orders.length
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: 'Internal server error',
-      error: error.message,
-      errorType: error.name,
-      orderId: req.params.id,
-      timestamp: new Date().toISOString(),
-    });
+    next(error);
   }
 };
 
@@ -89,26 +63,24 @@ exports.getAllOrders = async (req, res) => {
  * PATCH /api/orders/:id/status
  * Update order status
  */
-exports.updateOrderStatus = async (req, res) => {
+exports.updateOrderStatus = async (req, res, next) => {
   try {
     const { id } = req.params;
     const { status } = req.body;
 
     // Validation: status is required
     if (!status) {
-      return res.status(400).json({
-        success: false,
-        message: 'Status is required'
-      });
+      const err = new Error('Status is required');
+      err.status = 400;
+      return next(err);
     }
 
     // Validation: status must be valid
     const validStatuses = ['Pendente', 'Processado'];
     if (!validStatuses.includes(status)) {
-      return res.status(400).json({
-        success: false,
-        message: `Status must be one of: ${validStatuses.join(', ')}`
-      });
+      const err = new Error(`Status must be one of: ${validStatuses.join(', ')}`);
+      err.status = 400;
+      return next(err);
     }
 
     // Validation: check if order exists and update
@@ -119,10 +91,9 @@ exports.updateOrderStatus = async (req, res) => {
     );
 
     if (!updatedOrder) {
-      return res.status(404).json({
-        success: false,
-        message: 'Order not found'
-      });
+      const err = new Error('Order not found');
+      err.status = 404;
+      return next(err);
     }
 
     return res.status(200).json({
@@ -131,32 +102,6 @@ exports.updateOrderStatus = async (req, res) => {
       data: updatedOrder
     });
   } catch (error) {
-    // Handle invalid MongoDB ID
-    if (error.name === 'CastError') {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid order ID format'
-      });
-    }
-
-    // Handle Mongoose validation errors
-    if (error.name === 'ValidationError') {
-      const messages = Object.values(error.errors).map(err => err.message);
-      return res.status(400).json({
-        success: false,
-        message: 'Validation error',
-        errors: messages
-      });
-    }
-
-    return res.status(500).json({
-      success: false,
-      message: 'Internal server error',
-      error: error.message,
-      errorType: error.name,
-      orderId: req.params.id,
-      timestamp: new Date().toISOString(),
-
-    });
+    next(error);
   }
 };

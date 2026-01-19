@@ -1,17 +1,24 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const errorHandler = require('./middlewares/errorHandler');
 const connectDatabase = require('./config/database');
 
 const app = express();
 
-app.use(cors());
-app.use(express.json());
-
 connectDatabase();
+
+app.use(cors({
+  origin: 'http://localhost:3000',
+  methods: ['GET', 'POST', 'PATCH'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
+app.use(express.json());
 
 const orderRoutes = require('./routes/orders');
 app.use('/api/orders', orderRoutes);
+
+app.use(errorHandler);
 
 const PORT = process.env.PORT || 3000;
 
